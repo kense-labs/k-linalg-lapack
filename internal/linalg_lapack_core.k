@@ -1,4 +1,4 @@
-namespace core;
+namespace linalg_lapack_core;
 
 import std;
 import math;

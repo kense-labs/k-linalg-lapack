@@ -2,7 +2,7 @@ namespace linalg_lapack;
 
 import std;
 import math;
-import .internal.core;
+import .internal.linalg_lapack_core;
 
 struct LapackSolution {
     ok:       bool   = false,
@@ -32,7 +32,7 @@ fn solve_system(a: const f64[:], b: const f64[:], n: i64) -> LapackSolution {
     for i in 0..n { rhs[i] = b[i]; }
 
     for k in 0..n {
-        let p = core::pivot_row(m[..], n, k);
+        let p = linalg_lapack_core::pivot_row(m[..], n, k);
         if abs(m[p * n + k]) < 1.0e-12 {
             return LapackSolution { ok: false, rc: 3, .. };
         }
