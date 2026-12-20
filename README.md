@@ -1,6 +1,6 @@
 # k-linalg-lapack
 
-K1604 · 分解求解绑定 · **v0.1.0** · K `>=0.8.5` · [MIT](LICENSE) · [生态目录](https://github.com/kense-labs/kense/tree/main/ecosystem)
+K1604 · 分解求解绑定 · **v0.1.1** · K `>=0.8.5` · [MIT](LICENSE) · [生态目录](https://github.com/kense-labs/kense/tree/main/ecosystem)
 
 稠密线性方程组部分主元高斯消元求解器，检测奇异主元并计算残差范数。
 
@@ -11,7 +11,7 @@ K1604 · 分解求解绑定 · **v0.1.0** · K `>=0.8.5` · [MIT](LICENSE) · [�
 在消费项目运行以下命令安装并锁定兼容版本，随后在源码中 `import linalg_lapack;`：
 
 ```sh
-k add kense-labs/k-linalg-lapack --version "^0.1.0"
+k add kense-labs/k-linalg-lapack --version "^0.1.1"
 k lock
 k audit
 ```
