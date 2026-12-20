@@ -18,5 +18,13 @@ fn main() {
     let b3 = [3.0, -2.0, 5.0];
     let s2 = linalg_lapack::solve_system(id[..], b3[..], 3);
     assert(s2.ok && abs(s2.x[2] - 5.0) < 1.0e-12);
+
+    let bad_dim = linalg_lapack::solve_system(a[..], b[..], 0);
+    assert(!bad_dim.ok && bad_dim.rc == 1);
+    assert(linalg_lapack::lapack_diagnostic(0) == "ok");
+    assert(linalg_lapack::lapack_diagnostic(1) == "invalid dimension");
+    let bad_len = linalg_lapack::solve_system(a[..], b[..], 3);
+    assert(!bad_len.ok && bad_len.rc == 2);
+    assert(linalg_lapack::lapack_diagnostic(2) == "shape mismatch");
     print("E2E OK");
 }
