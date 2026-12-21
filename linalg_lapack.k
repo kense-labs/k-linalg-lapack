@@ -12,45 +12,50 @@ struct LapackSolution {
     residual: f64    = 0.0,
 }
 
-fn lapack_diagnostic(rc: i64) -> const u8[:] {
+inline fn lapack_diagnostic(rc: i64) -> const u8[:] {
     if rc == 0 { return "ok"; }
     if rc == 1 { return "invalid dimension"; }
     if rc == 2 { return "shape mismatch"; }
     return "singular matrix";
 }
 
-fn solve_system(a: const f64[:], b: const f64[:], n: i64) -> LapackSolution {
+inline fn solve_system(a: const f64[:], b: const f64[:], n: i64) -> LapackSolution {
     if n < 1 || n > 8 {
         return LapackSolution { ok: false, rc: 1, .. };
     }
     if a.len != n * n || b.len != n {
         return LapackSolution { ok: false, rc: 2, .. };
     }
+    var am:  f64[64] = [0.0; 64];
     var m:   f64[64] = [0.0; 64];
     var rhs: f64[8]  = [0.0; 8];
-    for i in 0..(n * n) { m[i] = a[i]; }
+    for i in 0..a.len { let v = a[i]; am[i & 63] = v; m[i & 63] = v; }
     for i in 0..n { rhs[i] = b[i]; }
 
     for k in 0..n {
-        let p = linalg_lapack_core::pivot_row(m[..], n, k);
-        if abs(m[p * n + k]) < 1.0e-12 {
+        let kn = k * n;
+        let p = linalg_lapack_core::pivot_row(m, n, k);
+        let pn = p * n;
+        if abs(m[(pn + k) & 63]) < 1.0e-12 {
             return LapackSolution { ok: false, rc: 3, .. };
         }
         if p != k {
             for j in k..n {
-                let tmp = m[k * n + j];
-                m[k * n + j] = m[p * n + j];
-                m[p * n + j] = tmp;
+                let tmp = m[(kn + j) & 63];
+                m[(kn + j) & 63] = m[(pn + j) & 63];
+                m[(pn + j) & 63] = tmp;
             }
             let tb = rhs[k];
-            rhs[k] = rhs[p];
-            rhs[p] = tb;
+            rhs[k] = rhs[p & 7];
+            rhs[p & 7] = tb;
         }
+        let mkk = m[(kn + k) & 63];
         for i in (k + 1)..n {
-            let factor = m[i * n + k] / m[k * n + k];
-            m[i * n + k] = 0.0;
+            let in_off = i * n;
+            let factor = m[(in_off + k) & 63] / mkk;
+            m[(in_off + k) & 63] = 0.0;
             for j in (k + 1)..n {
-                m[i * n + j] -= factor * m[k * n + j];
+                m[(in_off + j) & 63] -= factor * m[(kn + j) & 63];
             }
             rhs[i] -= factor * rhs[k];
         }
@@ -59,18 +64,20 @@ fn solve_system(a: const f64[:], b: const f64[:], n: i64) -> LapackSolution {
     var sol = LapackSolution { ok: true, rc: 0, n: n, .. };
     var i = n - 1;
     while i >= 0 {
-        var s = rhs[i];
+        let in_off = i * n;
+        var s = rhs[i & 7];
         for j in (i + 1)..n {
-            s -= m[i * n + j] * sol.x[j];
+            s -= m[(in_off + j) & 63] * sol.x[j & 7];
         }
-        sol.x[i] = s / m[i * n + i];
+        sol.x[i & 7] = s / m[(in_off + i) & 63];
         i -= 1;
     }
 
     var max_res = 0.0;
     for r in 0..n {
+        let rn = r * n;
         var ax = 0.0;
-        for c in 0..n { ax += a[r * n + c] * sol.x[c]; }
+        for c in 0..n { ax += am[(rn + c) & 63] * sol.x[c]; }
         let err = abs(ax - b[r]);
         if err > max_res { max_res = err; }
     }
